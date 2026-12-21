@@ -67,6 +67,15 @@ public interface OrganizationProvider extends Provider {
     OrganizationModel getById(String id);
 
     /**
+     * Returns a {@link OrganizationModel} by its name.
+     * Only the name of the organization is considered, its domains are not taken into account.
+     *
+     * @param name the name of the organization
+     * @return the organization with the given {@code name} or {@code null} if there is no such an organization.
+     */
+    OrganizationModel getByName(String name);
+
+    /**
      * Returns a {@link OrganizationModel} by its internet domain.
      *
      * @param domainName the organization's internet domain (e.g. redhat.com)

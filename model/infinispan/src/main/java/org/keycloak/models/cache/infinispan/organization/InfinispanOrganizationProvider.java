@@ -139,6 +139,13 @@ public class InfinispanOrganizationProvider implements OrganizationProvider {
     }
 
     @Override
+    public OrganizationModel getByName(String name) {
+        OrganizationModel model = getDelegate().getByName(name);
+        // Return the cache delegate to ensure cache invalidation during write operations
+        return model == null ? null : getById(model.getId());
+    }
+
+    @Override
     public OrganizationModel getByAlias(String alias) {
         if (alias == null) {
             return null;

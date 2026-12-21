@@ -151,6 +151,90 @@ public class OrganizationTest extends AbstractOrganizationTest {
     }
 
     @Test
+    public void testUpdateNameMatchingDomainOfAnotherOrganization() {
+        OrganizationRepresentation org1 = createOrganization("orga");
+        OrganizationRepresentation org2 = createOrganization("orgb");
+        String domainOfOrg1 = org1.getDomains().iterator().next().getName();
+
+        // creating an organization with a name that matches a domain of another organization is allowed
+        // so is renaming an organization to such a name
+        org2.setName(domainOfOrg1);
+        OrganizationResource organization = realm.admin().organizations().get(org2.getId());
+
+        try (Response response = organization.update(org2)) {
+            assertEquals(Status.NO_CONTENT.getStatusCode(), response.getStatus());
+        }
+
+        assertEquals(domainOfOrg1, organization.toRepresentation().getName());
+        assertEquals("orga", realm.admin().organizations().get(org1.getId()).toRepresentation().getName());
+
+        // the name is now taken, so no other organization can take it
+        OrganizationRepresentation org3 = createOrganization("orgc");
+        org3.setName(domainOfOrg1);
+
+        try (Response response = realm.admin().organizations().get(org3.getId()).update(org3)) {
+            assertEquals(Status.CONFLICT.getStatusCode(), response.getStatus());
+            ErrorRepresentation error = response.readEntity(ErrorRepresentation.class);
+            assertEquals("A organization with the same name already exists.", error.getErrorMessage());
+        }
+    }
+
+    @Test
+    public void testFailUpdateBlankName() {
+        OrganizationRepresentation org = createOrganization("orga");
+        OrganizationResource organization = realm.admin().organizations().get(org.getId());
+
+        for (String name : new String[] {null, "", "  "}) {
+            org.setName(name);
+
+            try (Response response = organization.update(org)) {
+                assertEquals(Status.BAD_REQUEST.getStatusCode(), response.getStatus());
+                ErrorRepresentation error = response.readEntity(ErrorRepresentation.class);
+                assertEquals("Name can not be null", error.getErrorMessage());
+            }
+        }
+
+        assertEquals("orga", organization.toRepresentation().getName());
+    }
+
+    @Test
+    public void testUpdateNameMatchingOwnDomain() {
+        OrganizationRepresentation org = createOrganization("orga");
+        String ownDomain = org.getDomains().iterator().next().getName();
+
+        org.setName(ownDomain);
+        OrganizationResource organization = realm.admin().organizations().get(org.getId());
+
+        try (Response response = organization.update(org)) {
+            assertEquals(Status.NO_CONTENT.getStatusCode(), response.getStatus());
+        }
+
+        assertEquals(ownDomain, organization.toRepresentation().getName());
+    }
+
+    @Test
+    public void testUpdateKeepingNameWhenAnotherOrganizationHasMatchingDomain() {
+        OrganizationRepresentation org1 = createOrganization("orga");
+        OrganizationRepresentation org2 = createOrganization("orgb");
+
+        // org2 takes the name that matches the domain of org1, then updates something else while keeping the name
+        org2.setName(org1.getDomains().iterator().next().getName());
+        OrganizationResource organization = realm.admin().organizations().get(org2.getId());
+
+        try (Response response = organization.update(org2)) {
+            assertEquals(Status.NO_CONTENT.getStatusCode(), response.getStatus());
+        }
+
+        org2.setDescription("updated description");
+
+        try (Response response = organization.update(org2)) {
+            assertEquals(Status.NO_CONTENT.getStatusCode(), response.getStatus());
+        }
+
+        assertEquals("updated description", organization.toRepresentation().getDescription());
+    }
+
+    @Test
     public void testGet() {
         OrganizationRepresentation expected = createOrganization();
         OrganizationRepresentation existing = realm.admin().organizations().get(expected.getId()).toRepresentation();

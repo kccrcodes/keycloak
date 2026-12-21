@@ -118,7 +118,7 @@ public class JpaOrganizationProvider implements OrganizationProvider {
             throw new ModelValidationException(e.getMessage());
         }
 
-        if (getByName(name) != null) {
+        if (getByNameEntity(name) != null) {
             throw new ModelDuplicateException("A organization with the same name already exists.");
         }
 
@@ -287,6 +287,17 @@ public class JpaOrganizationProvider implements OrganizationProvider {
     @Override
     public OrganizationModel getById(String id) {
         OrganizationEntity entity = getEntity(id, false);
+        return entity == null ? null : new OrganizationAdapter(session, getRealm(), entity, this);
+    }
+
+    @Override
+    public OrganizationModel getByName(String name) {
+        if (name == null) {
+            return null;
+        }
+
+        OrganizationEntity entity = getByNameEntity(name);
+
         return entity == null ? null : new OrganizationAdapter(session, getRealm(), entity, this);
     }
 
@@ -1124,7 +1135,7 @@ public class JpaOrganizationProvider implements OrganizationProvider {
         }
     }
 
-    private OrganizationEntity getByName(String name) {
+    private OrganizationEntity getByNameEntity(String name) {
         TypedQuery<OrganizationEntity> query = em.createNamedQuery("getByOrgName", OrganizationEntity.class);
 
         query.setParameter("name", name);

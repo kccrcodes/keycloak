@@ -44,6 +44,7 @@ import org.keycloak.services.ErrorResponse;
 import org.keycloak.services.resources.KeycloakOpenAPI;
 import org.keycloak.services.resources.admin.AdminEventBuilder;
 import org.keycloak.services.resources.admin.fgap.AdminPermissionEvaluator;
+import org.keycloak.utils.StringUtil;
 
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.extensions.Extension;
@@ -119,9 +120,14 @@ public class OrganizationResource {
     })
     public Response update(OrganizationRepresentation organizationRep) {
         auth.orgs().requireManage(organization);
-        // attempt to change organization name to an existing organization name
-        if (!Objects.equals(organization.getName(), organizationRep.getName()) &&
-                provider.getAllStream(organizationRep.getName(), true, -1, -1).findAny().isPresent()) {
+
+        if (StringUtil.isBlank(organizationRep.getName())) {
+            throw ErrorResponse.error("Name can not be null", Status.BAD_REQUEST);
+        }
+
+        // attempt to change organization name to the name of another organization; domains are not taken into account
+        OrganizationModel sameName = provider.getByName(organizationRep.getName());
+        if (sameName != null && !Objects.equals(sameName.getId(), organization.getId())) {
             throw ErrorResponse.error("A organization with the same name already exists.", Status.CONFLICT);
         }
 
